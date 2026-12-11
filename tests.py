@@ -6,6 +6,8 @@ import unittest
 from generator import Generator
 from wyjatki import *
 from common import Symbol
+from graphs import Trie, AhoCorasick
+
 
 class TestOgranicz(unittest.TestCase):
     def test_suma_pstw(self):
@@ -43,6 +45,14 @@ class TestOgranicz(unittest.TestCase):
             with Generator(alfabet, warunek) as gen:
                 wzorek = gen.Wzorzec(napis)
 
+
+class TestTrie(unittest.TestCase):
+    def test_poprawny_trie(self):
+        wzorce = []
+        builder = Trie[AhoCorasick.AhoNode]
+        root = builder(*wzorce)
+
+        return
 
 
 if __name__ == "__main__":
