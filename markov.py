@@ -1,5 +1,6 @@
 # zewnetrzne
 import copy
+from dataclasses import dataclass, fields
 from fractions import Fraction
 import random
 from functools import partial
@@ -61,6 +62,15 @@ class Macierz(numpy.ndarray, Drawable):
         return
 
 class Markov(Alphabetizable):
+    @dataclass
+    class Wynik:
+        napis: str
+        wzorzec: str
+        n: int
+
+        def __iter__(self):
+            return (getattr(self, f.name) for f in fields(self))
+
     @classmethod
     def zmacierzuj(cls, root: Node) -> Macierz:
         """
@@ -109,26 +119,39 @@ class Markov(Alphabetizable):
 
         return macierz
 
-    def wykonaj_krok(self):
-        char, *_ = random.choices(
-            population=list(self.alfabet.keys()),
-            weights=list(self.alfabet.values()),
-            k=1
-        )
+    def symuluj(self, symuluj_n_razy: int = 1):
+        def inner():
+            napis = ""
+            n = 0
+            current = self.graf
 
-        self.current = self.current[char]
+            def wykonaj_krok():
+                nonlocal current
 
-        return char
+                char, *_ = random.choices(
+                    population=list(self.alfabet.keys()),
+                    weights=list(self.alfabet.values()),
+                    k=1
+                )
 
-    def symuluj(self):
-        napis = ""
-        self.n = 0
-        while not "".join(self.current.output) in self.wzorce:
-            char = self.wykonaj_krok()
-            napis += char
-            self.n += 1
+                current = current[char]
 
-        return napis, "".join(self.current.output), self.n
+                return char
+
+            while not "".join(current.output) in self.wzorce:
+                char = wykonaj_krok()
+                napis += char
+                n += 1
+
+            wynik = self.Wynik(napis,"".join(current.output), n)
+
+            return wynik
+
+        wyniki = []
+        for krok in range(symuluj_n_razy):
+            wyniki.append(inner())
+
+        return wyniki
 
     def __init__(self, *wzorce: Wzorzec):
         self.wzorce = wzorce
@@ -139,9 +162,6 @@ class Markov(Alphabetizable):
         kopia = copy.deepcopy(self.graf_niezdeterminowany)
         # https://pl.wikipedia.org/wiki/Algorytm_Aho-Corasick#Determinizacja_automatu
         self.graf = zalfabetyzowany_aho_corasick.determinize(kopia)
-
         self.macierz = self.zmacierzuj(self.graf)
-        self.n = 0
 
-        self.current = self.graf
         return
