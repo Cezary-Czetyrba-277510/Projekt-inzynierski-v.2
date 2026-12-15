@@ -2,6 +2,7 @@
 from itertools import product
 from fractions import Fraction
 from pathlib import Path
+from itertools import product, combinations
 
 import matplotlib.pyplot as plt
 from statistics import mean
@@ -21,17 +22,15 @@ def narysuj_i_pokaz(generator):
 def wzorce_dlugosci(n: int):
     """Generuje funkcję symulującą pary napisów długości n dla wielu p."""
 
-    def inner(p_values, symuluj_n_krokow: int = 1000):
+    def inner(p_values, symuluj_n_krokow: int = 10000):
         napisy = [
             "".join(symbols)
-            for symbols in product(("A", "B"), repeat=n)
+            for symbols in product(("O", "R"), repeat=n)
         ]
 
-        pary_wzorcow = [
-            (napis1, napis2)
-            for napis1, napis2 in product(napisy, repeat=2)
-            if napis1 != napis2
-        ]
+        pary_wzorcow = list(
+            combinations(napisy, 2)
+        )
 
         wyniki = {}
 
@@ -40,7 +39,7 @@ def wzorce_dlugosci(n: int):
             wyniki[para] = {}
 
             for p in p_values:
-                alfabet = {"A": p, "B": 1 - p}
+                alfabet = {"O": p, "R": 1 - p}
 
                 with Generator(alfabet, (Symbol("dlugosc") == n)) as gen:
                     wzorzec1 = gen.Wzorzec(napis1)
@@ -54,6 +53,8 @@ def wzorce_dlugosci(n: int):
         return wyniki
 
     return inner
+
+
 
 
 def main():
@@ -81,9 +82,9 @@ def main():
     # Taka funkcja będzie budować prawdopodobieństwa warunkowe, które będą prawdopodobieństwami przejścia ze stanu i do stanu j.
 
     wzorce_dlugosci_trzy = wzorce_dlugosci(3)
-    pary = wzorce_dlugosci_trzy([Fraction(1, x + 2) for x in range(5)])
+    pary = wzorce_dlugosci_trzy([Fraction(1, 2)])
 
-    for (lewy, prawy), wyniki_dla_p in pary.items():
+    """for (lewy, prawy), wyniki_dla_p in pary.items():
 
         folder_tabel = Path("tabele")
         folder_tabel.mkdir(exist_ok=True)
@@ -112,7 +113,58 @@ def main():
             bbox_inches="tight",
             dpi=150,
         )
-        plt.close(fig)
+        plt.close(fig)"""
+
+        
+    folder_tabel = Path("tabele")
+    folder_tabel.mkdir(exist_ok=True)
+
+    wiersze = []
+
+    for (lewy, prawy), wyniki_dla_p in pary.items():
+        wyniki = wyniki_dla_p[Fraction(1, 2)]
+
+        prawdopodobienstwo = (
+            sum(w.wzorzec == lewy for w in wyniki) / len(wyniki)
+        )
+        sredni_czas = mean(wynik.n for wynik in wyniki)
+
+        wiersze.append([
+            lewy,
+            prawy,
+            f"{prawdopodobienstwo:.4f}",
+            f"{sredni_czas:.2f}"
+        ])
+
+    fig, ax = plt.subplots(figsize=(8, max(4, len(wiersze) * 0.3)))
+
+    tabela = ax.table(
+        cellText=wiersze,
+        colLabels=[
+            "Lewy wzorzec",
+            "Prawy wzorzec",
+            r"$\mathbb{P}(\tau_A < \tau_B)$",
+            "Średni czas gry"
+        ],
+        cellLoc="center",
+        loc="center"
+    )
+
+    fig.suptitle("Wyniki symulacji dla P(O) = 1/2", y=0.98)
+    ax.axis("off")
+
+    tabela.auto_set_font_size(False)
+    tabela.set_fontsize(9)
+    tabela.scale(1.2, 1.5)
+
+    fig.savefig(
+        folder_tabel / "wyniki_wszystkie_pary.png",
+        bbox_inches="tight",
+        dpi=150
+    )
+
+    plt.close(fig)
+
 
     return
 

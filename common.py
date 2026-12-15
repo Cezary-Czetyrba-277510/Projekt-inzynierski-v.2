@@ -89,7 +89,11 @@ def ogranicz(alfabet: dict[str, Fraction], warunek: sympy.Expr | None = None, /)
 
             return napis
 
-        original = cls.__new__
+        """original = cls.__new__"""
+        if not hasattr(cls, "_original_new"):
+            cls._original_new = cls.__new__
+
+        original = cls._original_new
         cls.__new__ = \
             lambda self, napis, *initargs, **initkwargs: \
                 (waliduj(napis), original(self, napis, *initargs, **initkwargs))[-1]
